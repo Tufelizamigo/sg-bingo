@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Singapore neighbourhood bingo</title>
+<meta name="claude:search" content="A 50-minute bingo game for spotting everyday, non-touristy things around Singapore neighbourhoods. Tap squares to mark them, watch for lines, and shuffle a new card. A colourful street-spotting scavenger hunt.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffe9f0;--ink:#1d1a55;--cell:#fff;--hot:#e0245e;--jade:#00806a;--sun:#ffc21c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17143f;--ink:#fff1f6;--cell:#282360;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17143f;--ink:#fff1f6;--cell:#282360;color-scheme:dark}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px 10px}
+h1{font-size:clamp(2rem,10vw,3.2rem);line-height:.95;margin:0 0 8px;font-weight:800}
+p{margin:0 0 12px}
+.bar{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.bar span{font-size:2rem;font-weight:800;margin-right:auto;font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.bar button{border:2px solid var(--ink);background:none;border-radius:99px;padding:8px 14px;font-weight:800}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#grid button{aspect-ratio:3/4;border:0;border-radius:8px;background:var(--cell);padding:3px;font-size:clamp(.66rem,2.9vw,.9rem);line-height:1.15;font-weight:500;overflow-wrap:break-word}
+#grid button[aria-pressed=true]{background:var(--hot);color:#fff}
+#grid button.win{background:var(--jade);color:#fff}
+#grid .free{background:var(--sun);color:#1d1a55;font-weight:800}
+#msg{font-weight:800;font-size:1.2rem;margin-top:12px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Neighbourhood bingo</h1>
+<p>Spot it, snap it, tap it. Five in a row wins, full card if you’re serious. 50 minutes, go.</p>
+<div class="bar"><span id="time">50:00</span><button id="go">Start</button><button id="new">New card</button></div>
+<div id="grid"></div>
+<div id="msg" aria-live="polite"></div>
+</main>
+<script>
+const items=["Heart-shaped rock","Heart-shaped leaf","Purple flower","Yellow flower on the ground","Leaf bigger than your hand","Leaf with holes in it","Striped or spotted leaf","Y-shaped stick","Feather","Butterfly","Line of ants","Cloud shaped like something","MRT: no eating or drinking sign","MRT: no smoking sign","MRT: no durians sign","MRT: no flammable goods sign","MRT: priority seat sign","MRT: mind the gap warning","MRT: queue lines on the platform","MRT: exit letter sign","MRT: system map","MRT: interchange sign","MRT: lift sign","MRT: emergency button sign","Tissue packet saving a table","Kopi or teh in a takeaway bag","Laundry hanging outside a flat","Community cat","Mynah near food","Tray return sign","Wet floor sign","Bubble tea in hand","Umbrella used for sun","Handheld mini fan","School uniform","Delivery rider","Queue at a hawker stall","Slippers outside a door","Auntie or uncle with a trolley","Someone napping on the train","Playground","Vending machine","Something perfectly round","Object that looks like a face"];
+let start=null,timer;
+const $=id=>document.getElementById(id);
+function card(){
+ const mix=x=>{for(let i=x.length-1;i;i--){const j=Math.random()*(i+1)|0;[x[i],x[j]]=[x[j],x[i]]}return x};
+ const a=mix([...mix(items.slice(0,12)).slice(0,4),...mix(items.slice(12)).slice(0,20)]);
+ a.splice(12,0,"Free: sweating");
+ $("grid").replaceChildren(...a.map((t,i)=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",i===12);if(i===12)b.className="free";else b.onclick=()=>{b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");check()};return b}));
+ $("msg").textContent="";
+}
+function check(){
+ const c=[...$("grid").children],on=i=>c[i].getAttribute("aria-pressed")==="true",n=[0,1,2,3,4],lines=[n.map(i=>i*6),n.map(i=>i*4+4)];
+ n.forEach(r=>lines.push(n.map(i=>r*5+i),n.map(i=>i*5+r)));
+ c.forEach(b=>b.classList.remove("win"));
+ const won=lines.filter(l=>l.every(on));
+ won.flat().forEach(i=>i!==12&&c[i].classList.add("win"));
+ $("msg").textContent=c.every((_,i)=>on(i))?"Full card. True local.":won.length?"Bingo!":"";
+}
+$("go").onclick=()=>{
+ clearInterval(timer);start=Date.now();$("go").textContent="Restart";
+ timer=setInterval(()=>{const s=Math.max(0,3000-((Date.now()-start)/1000|0));$("time").textContent=(s/60|0)+":"+String(s%60).padStart(2,"0");if(!s){clearInterval(timer);$("msg").textContent="Time’s up!"}},500);
+};
+$("new").onclick=card;
+card();
+</script>
+</body>
+</html>
