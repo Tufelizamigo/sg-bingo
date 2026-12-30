@@ -3,10 +3,11 @@ import { badges, stats, verdict, type Mark, type Player, type Snap } from '../ga
 import type { RoomApi } from '../useRoom';
 import { addHistory, shareText } from '../util';
 import { Review, pendingCount } from './Review';
+import { Watching } from './Card';
 
-type P = { snap: Snap; me: Player; opp?: Player; endT: number; R: RoomApi; onLeave: () => void };
+type P = { snap: Snap; me: Player; opp?: Player; endT: number; R: RoomApi; onLeave: () => void; watchers: Player[]; spectator?: boolean };
 
-export function Results({ snap, me, opp, endT, R, onLeave }: P) {
+export function Results({ snap, me, opp, endT, R, onLeave, watchers, spectator }: P) {
   const r = snap.room, s = r.settings, isHost = r.host === me.id;
   const a = stats(me, opp, s, endT), b = opp && stats(opp, me, s, endT);
   const v = b ? verdict(a, b) : null;
@@ -20,7 +21,7 @@ export function Results({ snap, me, opp, endT, R, onLeave }: P) {
   const winner = v === 'a' ? me : v === 'b' ? opp : null;
 
   useEffect(() => {
-    addHistory({ key: `${r.code}:${r.round}`, at: endT, opp: opp?.name ?? '', me: a.total, them: b?.total ?? null, result });
+    if (!spectator) addHistory({ key: `${r.code}:${r.round}`, at: endT, opp: opp?.name ?? '', me: a.total, them: b?.total ?? null, result });
   }, []); // eslint-disable-line
 
   // Photo comparison by item (works for same or different layouts).
@@ -54,22 +55,24 @@ export function Results({ snap, me, opp, endT, R, onLeave }: P) {
         {opp && b && <><span className="muted">vs</span><Col p={opp} st={b} /></>}
       </section>
 
-      {opp && s.verify !== 'off' && <button className="banner btn" onClick={() => setReview(true)}>🔍 Check {opp.name}'s photos{pendingCount(me, opp, s) ? ` (${pendingCount(me, opp, s)} unchecked)` : ''}</button>}
+      {!spectator && opp && s.verify !== 'off' && <button className="banner btn" onClick={() => setReview(true)}>🔍 Check {opp.name}'s photos{pendingCount(me, opp, s) ? ` (${pendingCount(me, opp, s)} unchecked)` : ''}</button>}
 
+      {spectator ? <div className="row wrap" style={{ marginBottom: 12 }}><span className="badge">👀 Spectating</span><span className="grow muted">A rematch brings you back to the lobby.</span><button className="pill" onClick={onLeave}>Home</button></div> :
       <div className="row wrap" style={{ marginBottom: 12 }}>
         <button className="pill solid grow" onClick={rematch}>{isHost ? (opp?.rematch === r.round ? `🔁 Rematch (${opp.name} wants one!)` : '🔁 Rematch') : me.rematch === r.round ? 'Asked for rematch…' : '🔁 Ask for rematch'}</button>
         <button className="pill grow" onClick={share}>Share result</button>
         <button className="pill grow" onClick={onLeave}>Home</button>
-      </div>
+      </div>}
+      <Watching w={watchers} />
       {note && <p className="center muted">{note}</p>}
 
       <section className="panel">
         <h3>Photo comparison</h3>
         {!rows.length && <p className="muted">No photos this round.</p>}
-        <div className="cmp head"><span /><span>{me.avatar} You</span>{opp && <span>{opp.avatar}</span>}</div>
+        <div className="cmp head"><span /><span>{me.avatar} {spectator ? me.name : 'You'}</span>{opp && <span>{opp.avatar}</span>}</div>
         {rows.map(x => (
           <div className="cmp" key={x.t}><span>{x.t}</span>
-            {x.mine ? <img src={x.mine.url} alt={'You: ' + x.t} onClick={() => setBig(x.mine!.url)} /> : <i className="none">—</i>}
+            {x.mine ? <img src={x.mine.url} alt={me.name + ': ' + x.t} onClick={() => setBig(x.mine!.url)} /> : <i className="none">—</i>}
             {opp && (x.theirs ? <img src={x.theirs.url} alt={opp.name + ': ' + x.t} onClick={() => setBig(x.theirs!.url)} /> : <i className="none">—</i>)}
           </div>
         ))}

@@ -17,6 +17,7 @@ export type Player = {
   verdicts: Record<string, 'ok' | 'no'>; // my verdicts on the OPPONENT's photos
   bonusItem?: string; bonus?: Mark; power: Power; linesAwarded: number;
   firstLineAt?: number; fullAt?: number; freezeOpp?: number; rematch?: number; seen: number; v: number;
+  spectator?: boolean; // watches only; never part of the 1v1 logic
 };
 export type Evt = { at: number; by: string; text: string };
 export type Snap = { room: Room; players: Player[]; events: Evt[] };

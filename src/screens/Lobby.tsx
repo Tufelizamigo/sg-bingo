@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MODES, type Settings, type Snap, type Player } from '../game';
 import type { RoomApi } from '../useRoom';
 import { shareText } from '../util';
+import { Watching } from './Card';
 
 function Seg<T extends string | number>({ value, opts, onChange }: { value: T; opts: [T, string][]; onChange: (v: T) => void }) {
   return <div className="seg">{opts.map(([v, l]) => <button key={String(v)} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}</div>;
@@ -33,11 +34,11 @@ export function SettingsPanel({ s, edit, onChange }: { s: Settings; edit: boolea
   );
 }
 
-export function Lobby({ snap, me, now, R, onLeave }: { snap: Snap; me: Player; now: number; R: RoomApi; onLeave: () => void }) {
-  const r = snap.room, isHost = r.host === me.id;
+export function Lobby({ snap, me, watchers, now, R, onLeave, onTakeSlot }: { snap: Snap; me: Player; watchers: Player[]; now: number; R: RoomApi; onLeave: () => void; onTakeSlot: () => void }) {
+  const r = snap.room, watcher = !!me.spectator, isHost = !watcher && r.host === me.id;
   const players = [...snap.players].sort(a => (a.id === r.host ? -1 : 1));
   const host = players.find(p => p.id === r.host);
-  const hostGone = !isHost && (!host || now - host.seen > 60000);
+  const hostGone = !isHost && !watcher && (!host || now - host.seen > 60000);
   const link = location.origin + location.pathname + '?room=' + r.code;
   const allReady = players.every(p => p.ready);
   const [note, setNote] = useState('');
@@ -68,8 +69,12 @@ export function Lobby({ snap, me, now, R, onLeave }: { snap: Snap; me: Player; n
             <b className={p.ready ? 'ok' : 'muted'}>{p.ready ? '✓ Ready' : 'Not ready'}</b>
           </div>
         ))}
-        {players.length < 2 && <p className="muted">Waiting for an opponent… You can also start solo.</p>}
-        <button className={'pill big ' + (me.ready ? '' : 'hot')} onClick={() => { R.savePlayer({ ready: !me.ready }); if (!me.ready) R.addEvent(`${me.avatar} ${me.name} is ready`); }}>{me.ready ? 'Not ready yet' : "I'm ready"}</button>
+        {players.length < 2 && <p className="muted">Waiting for an opponent…{!watcher && ' You can also start solo.'}</p>}
+        <Watching w={watchers} />
+        {watcher ? <>
+          <p className="banner">👀 You're spectating. You'll see both cards live once the game starts.</p>
+          {players.length < 2 && <button className="pill hot big" onClick={onTakeSlot}>Join as a player instead</button>}
+        </> : <button className={'pill big ' + (me.ready ? '' : 'hot')} onClick={() => { R.savePlayer({ ready: !me.ready }); if (!me.ready) R.addEvent(`${me.avatar} ${me.name} is ready`); }}>{me.ready ? 'Not ready yet' : "I'm ready"}</button>}
       </section>
 
       <SettingsPanel s={r.settings} edit={isHost} onChange={settings => R.saveRoom({ settings })} />
@@ -79,6 +84,7 @@ export function Lobby({ snap, me, now, R, onLeave }: { snap: Snap; me: Player; n
         : hostGone
           ? <button className="pill solid big" onClick={() => R.saveRoom({ host: me.id })}>Host left. Take over as host.</button>
           : <p className="center muted">Waiting for the host to start…</p>}
+      <p className="center muted">Friends can watch live: share the same invite link once 2 players are in.</p>
     </main>
   );
 }

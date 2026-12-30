@@ -89,3 +89,9 @@ input[type=range]{width:100%;accent-color:var(--hot)}
 .cmp.head{border:0;font-weight:800;text-align:center;padding:0}
 .cmp img{width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in;display:block}
 .cmp .none{text-align:center;opacity:.4;font-style:normal}
+.watching{margin:10px 0 0}
+.score2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.score2 .sc{display:flex;align-items:center;gap:8px;text-align:left;background:var(--cell);border:2px solid transparent;border-radius:14px;padding:8px 10px;min-width:0;line-height:1.2}
+.score2 .sc.on{border-color:var(--hot)}
+.score2 .big{font-size:1.9rem}
+.fig{margin:0;text-align:center;color:#fff;font-weight:800}.fig figcaption{margin-top:8px}

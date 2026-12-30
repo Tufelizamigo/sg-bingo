@@ -5,10 +5,11 @@ import type { RoomApi } from '../useRoom';
 import { buzz, fmt } from '../util';
 import { PhotoSheet } from './PhotoSheet';
 import { Review, pendingCount } from './Review';
+import { Card, Watching } from './Card';
 
-type P = { snap: Snap; me: Player; opp?: Player; now: number; endT: number; R: RoomApi };
+type P = { snap: Snap; me: Player; opp?: Player; now: number; endT: number; R: RoomApi; watchers: Player[] };
 
-export function Game({ snap, me, opp, now, endT, R }: P) {
+export function Game({ snap, me, opp, now, endT, R, watchers }: P) {
   const r = snap.room, s = r.settings, isHost = r.host === me.id;
   const mine = stats(me, opp, s), theirs = opp && stats(opp, me, s);
   const [sheet, setSheet] = useState<number | 'bonus' | null>(null);
@@ -17,7 +18,6 @@ export function Game({ snap, me, opp, now, endT, R }: P) {
   const [toast, setToast] = useState('');
   const counting = now < (r.startsAt ?? 0);
   const frozen = (opp?.freezeOpp ?? 0) > now;
-  const winSet = new Set(mine.lines.flat());
   const pend = pendingCount(me, opp, s);
   const say = (t: string) => { setToast(t); setTimeout(() => setToast(''), 2200); };
 
@@ -85,15 +85,7 @@ export function Game({ snap, me, opp, now, endT, R }: P) {
       {frozen && <div className="banner ice">❄️ Frozen by {opp?.name}! {fmt((opp?.freezeOpp ?? 0) - now)}</div>}
       {pend > 0 && <button className="banner btn" onClick={() => setReview(true)}>📸 {pend} new photo{pend > 1 ? 's' : ''} from {opp?.name} to check</button>}
 
-      <div id="grid">
-        {me.board.map((t, i) => {
-          const st = mine.st[i];
-          const cls = i === 12 ? 'free' : winSet.has(i) ? 'win' : st === 'pending' ? 'pending' : st === 'no' ? 'no' : '';
-          return <button key={i} className={cls} aria-pressed={i === 12 || st !== 'none'} onClick={() => tap(i)}>
-            {t}{st === 'pending' && <i className="tag">⏳</i>}{st === 'no' && <i className="tag">✗</i>}{i !== 12 && me.marks[i] && st === 'ok' && <i className="tag">📷</i>}
-          </button>;
-        })}
-      </div>
+      <Card p={me} st={mine} onTap={tap} />
 
       {s.bonus && me.bonusItem && (me.firstLineAt
         ? <button className="banner btn gold" onClick={() => !counting && setSheet('bonus')}>🤫 Secret bonus: {me.bonusItem} {me.bonus ? ({ ok: '✓', pending: '⏳', no: '✗', none: '' })[bonusState(me, opp, s)] : '(+1 find)'}</button>
@@ -108,6 +100,7 @@ export function Game({ snap, me, opp, now, endT, R }: P) {
         </div>
       )}
 
+      <Watching w={watchers} />
       <ul className="feed">{snap.events.slice(0, 6).map(e => <li key={e.at + e.by + e.text}>{e.text} <span className="muted">· {fmt(now - e.at)} ago</span></li>)}</ul>
 
       {typeof sheet === 'number' && <PhotoSheet key={sheet} title={me.board[sheet]} mark={me.marks[sheet]} uploads={s.uploads} maxPx={backend.maxPhoto}
